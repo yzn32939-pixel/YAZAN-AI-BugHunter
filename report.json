@@ -1,0 +1,37 @@
+{
+    "target": "https://juice-shop.github.io/",
+    "status_code": 200,
+    "scan_date": "2026-12-03T00:50:23.653518",
+    "findings": [
+        {
+            "title": "Missing Security Header",
+            "header": "Content-Security-Policy",
+            "severity": "Informational",
+            "verified": false
+        },
+        {
+            "title": "Missing Security Header",
+            "header": "X-Content-Type-Options",
+            "severity": "Informational",
+            "verified": false
+        },
+        {
+            "title": "Missing Security Header",
+            "header": "X-Frame-Options",
+            "severity": "Informational",
+            "verified": false
+        },
+        {
+            "title": "Missing Security Header",
+            "header": "Referrer-Policy",
+            "severity": "Informational",
+            "verified": false
+        },
+        {
+            "title": "Missing Security Header",
+            "header": "Permissions-Policy",
+            "severity": "Informational",
+            "verified": false
+        }
+    ]
+}

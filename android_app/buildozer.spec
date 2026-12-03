@@ -6,6 +6,7 @@ source.dir = .
 source.include_exts = py,json
 version = 1.0
 requirements = python3,kivy,requests
+p4a.branch = master
 orientation = portrait
 fullscreen = 0
 android.permissions = INTERNET

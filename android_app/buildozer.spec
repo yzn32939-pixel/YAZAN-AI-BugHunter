@@ -12,7 +12,7 @@ fullscreen = 0
 android.permissions = INTERNET
 android.api = 35
 android.accept_sdk_license = True
-android.minapi = 23
+android.minapi = 24
 android.archs = arm64-v8a
 
 [buildozer]

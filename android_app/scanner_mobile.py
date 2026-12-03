@@ -1,6 +1,7 @@
-import requests
-from datetime import datetime
 import json
+from datetime import datetime
+from urllib.request import Request, urlopen
+from urllib.error import URLError, HTTPError
 
 HEADERS = [
     "Content-Security-Policy",
@@ -13,34 +14,32 @@ HEADERS = [
 
 def scan(url):
     try:
-        response = requests.get(
+        request = Request(
             url,
-            timeout=15,
             headers={"User-Agent": "YAZAN-AI-BugHunter/1.0"}
         )
+
+        response = urlopen(request, timeout=15)
 
         findings = []
 
         for header in HEADERS:
             findings.append({
                 "header": header,
-                "status": (
-                    "Present"
-                    if header in response.headers
-                    else "Missing"
-                )
+                "status": "Present" if header in response.headers else "Missing"
             })
 
         return {
             "target": url,
-            "status_code": response.status_code,
+            "status_code": response.status,
             "scan_date": datetime.now().isoformat(),
             "findings": findings
         }
 
-    except requests.RequestException as error:
+    except (URLError, HTTPError, ValueError) as error:
         return {"error": str(error)}
 
 def save_report(data):
     with open("report.json", "w", encoding="utf-8") as file:
         json.dump(data, file, indent=4)
+0

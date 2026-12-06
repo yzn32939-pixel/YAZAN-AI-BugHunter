@@ -1,0 +1,86 @@
+{
+    "project": "YAZAN AI BUG HUNTER",
+    "engine": "SELF-EVOLVING ENGINE",
+    "version": "1.0",
+    "analysis_history": [
+        {
+            "date": "2026-12-06T17:06:28.115843+00:00",
+            "results": [
+                {
+                    "file": "android_app/main.py",
+                    "status": "OK",
+                    "functions": 2,
+                    "classes": 1
+                },
+                {
+                    "file": "android_app/scanner_mobile.py",
+                    "status": "OK",
+                    "functions": 2,
+                    "classes": 0
+                },
+                {
+                    "file": "main.py",
+                    "status": "OK",
+                    "functions": 0,
+                    "classes": 0
+                },
+                {
+                    "file": "main.python main.py",
+                    "status": "OK",
+                    "functions": 0,
+                    "classes": 0
+                },
+                {
+                    "file": "scanner.py",
+                    "status": "OK",
+                    "functions": 2,
+                    "classes": 0
+                }
+            ]
+        }
+    ],
+    "improvement_proposals": [
+        {
+            "id": "proposal_1",
+            "file": "main.py",
+            "type": "code_review",
+            "status": "pending",
+            "suggestion": "Review this file for possible improvements.",
+            "created_at": "2026-12-06T17:10:10.552620+00:00"
+        },
+        {
+            "id": "proposal_2",
+            "file": "main.python main.py",
+            "type": "code_review",
+            "status": "pending",
+            "suggestion": "Review this file for possible improvements.",
+            "created_at": "2026-12-06T17:10:10.552723+00:00"
+        },
+        {
+            "id": "proposal_3",
+            "file": "scanner.py",
+            "type": "code_review",
+            "status": "pending",
+            "suggestion": "Review this file for possible improvements.",
+            "created_at": "2026-12-06T17:10:10.552795+00:00"
+        },
+        {
+            "id": "proposal_4",
+            "file": "android_app/main.py",
+            "type": "code_review",
+            "status": "pending",
+            "suggestion": "Review this file for possible improvements.",
+            "created_at": "2026-12-06T17:10:10.553220+00:00"
+        },
+        {
+            "id": "proposal_5",
+            "file": "android_app/scanner_mobile.py",
+            "type": "code_review",
+            "status": "pending",
+            "suggestion": "Review this file for possible improvements.",
+            "created_at": "2026-12-06T17:10:10.553306+00:00"
+        }
+    ],
+    "approved_changes": [],
+    "rejected_changes": []
+}

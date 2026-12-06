@@ -38,6 +38,7 @@ jobs:
         run: |
           SDK="$HOME/.buildozer/android/platform/android-sdk"
           mkdir -p "$SDK"
+          yes | sdkmanager --sdk_root="$SDK" --licenses
           sdkmanager --sdk_root="$SDK" "platform-tools" "platforms;android-36" "build-tools;36.0.0" "cmdline-tools;latest"
           mkdir -p "$SDK/tools/bin"
           ln -sf "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "$SDK/tools/bin/sdkmanager"

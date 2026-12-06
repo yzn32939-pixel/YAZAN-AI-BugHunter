@@ -1,7 +1,9 @@
 import json
 import os
+import threading
 
 from kivy.app import App
+from kivy.clock import Clock
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.label import Label
 from kivy.uix.button import Button
@@ -51,7 +53,7 @@ class BugHunter(App):
         )
         root.add_widget(self.url)
 
-        button = Button(
+        self.button = Button(
             text="START SECURITY SCAN",
             size_hint_y=0.13,
             background_normal="",
@@ -59,8 +61,8 @@ class BugHunter(App):
             color=(0, 0, 0, 1),
             bold=True
         )
-        button.bind(on_press=self.start_scan)
-        root.add_widget(button)
+        self.button.bind(on_press=self.start_scan)
+        root.add_widget(self.button)
 
         self.result = Label(
             text="SYSTEM READY",
@@ -84,12 +86,36 @@ class BugHunter(App):
             self.result.text = "Enter a valid website URL"
             return
 
-        self.result.text = "SCANNING..."
+        self.button.disabled = True
+        self.button.text = "SCANNING..."
+        self.result.text = "SCAN IN PROGRESS..."
 
-        data = scan(target)
+        thread = threading.Thread(
+            target=self.run_scan,
+            args=(target,),
+            daemon=True
+        )
+        thread.start()
+
+    def run_scan(self, target):
+        try:
+            data = scan(target)
+            Clock.schedule_once(
+                lambda dt: self.show_result(data),
+                0
+            )
+        except Exception as error:
+            Clock.schedule_once(
+                lambda dt: self.show_result({"error": str(error)}),
+                0
+            )
+
+    def show_result(self, data):
+        self.button.disabled = False
+        self.button.text = "START SECURITY SCAN"
 
         if "error" in data:
-            self.result.text = "SCAN ERROR:\n" + data["error"]
+            self.result.text = "SCAN ERROR:\n" + str(data["error"])
             return
 
         lines = [
@@ -122,3 +148,4 @@ class BugHunter(App):
 
 
 BugHunter().run()
+

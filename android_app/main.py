@@ -4,78 +4,153 @@ import threading
 
 from kivy.app import App
 from kivy.clock import Clock
+from kivy.metrics import dp
+from kivy.core.window import Window
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.label import Label
 from kivy.uix.button import Button
 from kivy.uix.textinput import TextInput
-from kivy.core.window import Window
+from kivy.uix.scrollview import ScrollView
 
 from scanner_mobile import scan
 
-Window.clearcolor = (0.025, 0.035, 0.03, 1)
+Window.clearcolor = (0.035, 0.045, 0.04, 1)
 
-GREEN = (0.1, 0.9, 0.4, 1)
-DARK = (0.04, 0.08, 0.06, 1)
+GREEN = (0.15, 0.85, 0.45, 1)
+DARK = (0.055, 0.07, 0.06, 1)
+WHITE = (0.92, 0.95, 0.93, 1)
+GREY = (0.55, 0.62, 0.57, 1)
+RED = (1, 0.35, 0.35, 1)
 
 
 class BugHunter(App):
 
     def build(self):
+        self.title = "YAZAN AI BUG HUNTER"
+
         root = BoxLayout(
             orientation="vertical",
-            padding=20,
-            spacing=15
+            padding=dp(18),
+            spacing=dp(12)
         )
 
-        title = Label(
-            text="[b]YAZAN AI[/b]\nBUG HUNTER",
+        header = Label(
+            text="[b]YAZAN AI[/b]  [color=55DD88]BUG HUNTER[/color]",
             markup=True,
-            font_size=30,
-            color=GREEN,
-            size_hint_y=0.22
+            font_size="23sp",
+            color=WHITE,
+            size_hint_y=None,
+            height=dp(55),
+            halign="left"
         )
-        root.add_widget(title)
+        root.add_widget(header)
 
         subtitle = Label(
-            text="ANDROID SECURITY EDITION",
-            font_size=13,
-            color=GREEN,
-            size_hint_y=0.08
+            text="Website Security Scanner",
+            font_size="14sp",
+            color=GREY,
+            size_hint_y=None,
+            height=dp(28),
+            halign="left"
         )
         root.add_widget(subtitle)
 
+        section = Label(
+            text="[b]SCAN WEBSITE[/b]",
+            markup=True,
+            color=WHITE,
+            font_size="17sp",
+            size_hint_y=None,
+            height=dp(38),
+            halign="left"
+        )
+        root.add_widget(section)
+
         self.url = TextInput(
-            hint_text="Enter website URL...",
+            hint_text="https://example.com",
             multiline=False,
-            size_hint_y=0.12,
+            size_hint_y=None,
+            height=dp(52),
+            padding=[dp(12), dp(14)],
+            background_normal="",
+            background_active="",
             background_color=DARK,
-            foreground_color=GREEN
+            foreground_color=WHITE,
+            hint_text_color=GREY,
+            cursor_color=GREEN,
+            font_size="15sp"
         )
         root.add_widget(self.url)
 
         self.button = Button(
-            text="START SECURITY SCAN",
-            size_hint_y=0.13,
+            text="START SCAN",
+            size_hint_y=None,
+            height=dp(52),
             background_normal="",
             background_color=GREEN,
-            color=(0, 0, 0, 1),
-            bold=True
+            color=(0.02, 0.05, 0.03, 1),
+            bold=True,
+            font_size="16sp"
         )
         self.button.bind(on_press=self.start_scan)
         root.add_widget(self.button)
 
-        self.result = Label(
-            text="SYSTEM READY",
+        self.status = Label(
+            text="READY TO SCAN",
             color=GREEN,
-            font_size=14,
+            font_size="13sp",
+            size_hint_y=None,
+            height=dp(35),
+            halign="left"
+        )
+        root.add_widget(self.status)
+
+        result_title = Label(
+            text="[b]SCAN RESULTS[/b]",
+            markup=True,
+            color=WHITE,
+            font_size="17sp",
+            size_hint_y=None,
+            height=dp(35),
+            halign="left"
+        )
+        root.add_widget(result_title)
+
+        scroll = ScrollView(
+            do_scroll_x=False,
+            bar_width=dp(4)
+        )
+
+        self.result = Label(
+            text="Your scan results will appear here.",
+            color=GREY,
+            font_size="14sp",
+            markup=True,
             halign="left",
-            valign="top"
+            valign="top",
+            size_hint_y=None
+        )
+
+        self.result.bind(
+            width=lambda instance, value:
+            setattr(instance, "text_size", (value, None))
         )
         self.result.bind(
-            size=lambda instance, value:
-            setattr(instance, "text_size", value)
+            texture_size=lambda instance, value:
+            setattr(instance, "height", value[1] + dp(20))
         )
-        root.add_widget(self.result)
+
+        scroll.add_widget(self.result)
+        root.add_widget(scroll)
+
+        footer = Label(
+            text="YAZAN AI BUG HUNTER  |  ANDROID EDITION",
+            color=GREY,
+            font_size="10sp",
+            size_hint_y=None,
+            height=dp(25)
+        )
+        root.add_widget(footer)
 
         return root
 
@@ -83,12 +158,15 @@ class BugHunter(App):
         target = self.url.text.strip()
 
         if not target.startswith(("http://", "https://")):
-            self.result.text = "Enter a valid website URL"
+            self.status.text = "PLEASE ENTER A VALID URL"
+            self.status.color = RED
             return
 
         self.button.disabled = True
         self.button.text = "SCANNING..."
-        self.result.text = "SCAN IN PROGRESS..."
+        self.status.text = "SCAN IN PROGRESS..."
+        self.status.color = GREEN
+        self.result.text = "Connecting to website..."
 
         thread = threading.Thread(
             target=self.run_scan,
@@ -101,34 +179,60 @@ class BugHunter(App):
         try:
             data = scan(target)
             Clock.schedule_once(
-                lambda dt: self.show_result(data),
-                0
+                lambda dt: self.show_result(data), 0
             )
         except Exception as error:
             Clock.schedule_once(
-                lambda dt: self.show_result({"error": str(error)}),
-                0
+                lambda dt: self.show_result(
+                    {"error": str(error)}
+                ), 0
             )
 
     def show_result(self, data):
         self.button.disabled = False
-        self.button.text = "START SECURITY SCAN"
+        self.button.text = "START SCAN"
 
         if "error" in data:
-            self.result.text = "SCAN ERROR:\n" + str(data["error"])
+            self.status.text = "SCAN FAILED"
+            self.status.color = RED
+            self.result.text = str(data["error"])
             return
 
+        findings = data.get("findings", [])
+        present = sum(
+            1 for item in findings
+            if item.get("status") == "Present"
+        )
+        missing = len(findings) - present
+
         lines = [
-            "SCAN COMPLETED",
-            "Target: " + data["target"],
-            "Status: " + str(data["status_code"]),
-            ""
+            "[b][color=55DD88]SCAN COMPLETED[/color][/b]",
+            "",
+            "[b]TARGET[/b]",
+            data.get("target", ""),
+            "",
+            "[b]HTTP STATUS:[/b] " + str(data.get("status_code")),
+            "[b]SECURITY HEADERS:[/b] " + str(len(findings)),
+            "",
+            "[color=55DD88][b]PRESENT: " + str(present) + "[/b][/color]",
+            "[color=FF6666][b]MISSING: " + str(missing) + "[/b][/color]",
+            "",
+            "[b]DETAILED FINDINGS[/b]",
+            "--------------------------"
         ]
 
-        for item in data["findings"]:
-            lines.append(
-                item["header"] + ": " + item["status"]
-            )
+        for item in findings:
+            name = item.get("header", "Unknown")
+            status = item.get("status", "Unknown")
+
+            if status == "Present":
+                lines.append(
+                    "[color=55DD88]● PRESENT[/color]  " + name
+                )
+            else:
+                lines.append(
+                    "[color=FF6666]● MISSING[/color]  " + name
+                )
 
         try:
             report_path = os.path.join(
@@ -139,13 +243,17 @@ class BugHunter(App):
             with open(report_path, "w", encoding="utf-8") as file:
                 json.dump(data, file, indent=4)
 
-            lines.append("\nReport saved successfully")
+            lines.extend([
+                "",
+                "[color=55DD88]REPORT SAVED SUCCESSFULLY[/color]"
+            ])
 
         except Exception as error:
-            lines.append("\nReport save error: " + str(error))
+            lines.append("REPORT SAVE ERROR: " + str(error))
 
+        self.status.text = "SCAN COMPLETED"
+        self.status.color = GREEN
         self.result.text = "\n".join(lines)
 
 
 BugHunter().run()
-

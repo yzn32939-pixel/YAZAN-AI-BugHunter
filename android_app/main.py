@@ -220,6 +220,14 @@ class BugHunter(App):
             "--------------------------"
         ]
 
+        report_only = data.get("csp_report_only")
+        if report_only:
+            lines.extend([
+                "",
+                "[b]CSP REPORT-ONLY POLICY[/b]",
+                "[color=FFCC66]DETECTED - MONITORING ONLY[/color]"
+            ])
+
         for item in findings:
             name = str(item.get("header", "Unknown"))
             status = item.get("status", "Unknown")

@@ -36,7 +36,10 @@ def scan(url):
                 "target": url,
                 "status_code": response.status,
                 "scan_date": datetime.now().isoformat(),
-                "findings": findings
+                "findings": findings,
+                "csp_report_only": response.headers.get(
+                    "Content-Security-Policy-Report-Only"
+                )
             }
 
     except (URLError, HTTPError, ValueError, OSError) as error:

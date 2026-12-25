@@ -208,30 +208,29 @@ class BugHunter(App):
         lines = [
             "[b][color=55DD88]SCAN COMPLETED[/color][/b]",
             "",
-            "[b]TARGET[/b]",
-            data.get("target", ""),
+            "[b]SCAN INFORMATION[/b]",
+            "TARGET: " + str(data.get("target", "")),
+            "HTTP STATUS: " + str(data.get("status_code", "Unknown")),
+            "TOTAL CHECKS: " + str(len(findings)),
             "",
-            "[b]HTTP STATUS:[/b] " + str(data.get("status_code")),
-            "[b]SECURITY HEADERS:[/b] " + str(len(findings)),
+            "[b][color=55DD88]PRESENT: " + str(present) + "[/color][/b]",
+            "[b][color=FF6666]MISSING: " + str(missing) + "[/color][/b]",
             "",
-            "[color=55DD88][b]PRESENT: " + str(present) + "[/b][/color]",
-            "[color=FF6666][b]MISSING: " + str(missing) + "[/b][/color]",
-            "",
-            "[b]DETAILED FINDINGS[/b]",
+            "[b]SECURITY CHECK DETAILS[/b]",
             "--------------------------"
         ]
 
         for item in findings:
-            name = item.get("header", "Unknown")
+            name = str(item.get("header", "Unknown"))
             status = item.get("status", "Unknown")
 
             if status == "Present":
                 lines.append(
-                    "[color=55DD88]● PRESENT[/color]  " + name
+                    "[color=55DD88][OK] PRESENT[/color]  " + name
                 )
             else:
                 lines.append(
-                    "[color=FF6666]● MISSING[/color]  " + name
+                    "[color=FF6666][MISSING] NOT PRESENT[/color]  " + name
                 )
 
         try:

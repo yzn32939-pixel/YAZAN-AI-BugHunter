@@ -30,8 +30,8 @@ class BugHunter(App):
 
         root = BoxLayout(
             orientation="vertical",
-            padding=dp(18),
-            spacing=dp(12)
+            padding=dp(14),
+            spacing=dp(7)
         )
 
         header = Label(
@@ -40,7 +40,7 @@ class BugHunter(App):
             font_size="23sp",
             color=WHITE,
             size_hint_y=None,
-            height=dp(55),
+            height=dp(46),
             halign="left"
         )
         root.add_widget(header)
@@ -50,7 +50,7 @@ class BugHunter(App):
             font_size="14sp",
             color=GREY,
             size_hint_y=None,
-            height=dp(28),
+            height=dp(24),
             halign="left"
         )
         root.add_widget(subtitle)
@@ -61,7 +61,7 @@ class BugHunter(App):
             color=WHITE,
             font_size="17sp",
             size_hint_y=None,
-            height=dp(38),
+            height=dp(32),
             halign="left"
         )
         root.add_widget(section)
@@ -70,7 +70,7 @@ class BugHunter(App):
             hint_text="https://example.com",
             multiline=False,
             size_hint_y=None,
-            height=dp(52),
+            height=dp(48),
             padding=[dp(12), dp(14)],
             background_normal="",
             background_active="",
@@ -100,7 +100,7 @@ class BugHunter(App):
             color=GREEN,
             font_size="13sp",
             size_hint_y=None,
-            height=dp(35),
+            height=dp(30),
             halign="left"
         )
         root.add_widget(self.status)
@@ -124,7 +124,7 @@ class BugHunter(App):
         self.result = Label(
             text="Your scan results will appear here.",
             color=GREY,
-            font_size="14sp",
+            font_size="13sp",
             markup=True,
             halign="left",
             valign="top",
@@ -148,7 +148,7 @@ class BugHunter(App):
             color=GREY,
             font_size="10sp",
             size_hint_y=None,
-            height=dp(25)
+            height=dp(22)
         )
         root.add_widget(footer)
 

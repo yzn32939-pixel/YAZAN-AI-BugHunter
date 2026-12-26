@@ -188,6 +188,28 @@ class BugHunter(App):
                 ), 0
             )
 
+    def calculate_risk(self, findings):
+        weights = {
+            "Content-Security-Policy": 3,
+            "Strict-Transport-Security": 2,
+            "X-Frame-Options": 2,
+            "X-Content-Type-Options": 1,
+            "Referrer-Policy": 1,
+            "Permissions-Policy": 1
+        }
+
+        points = sum(
+            weights.get(item.get("header"), 0)
+            for item in findings
+            if item.get("status") == "Missing"
+        )
+
+        if points >= 6:
+            return "HIGH", points
+        elif points >= 3:
+            return "MEDIUM", points
+        return "LOW", points
+
     def show_result(self, data):
         self.button.disabled = False
         self.button.text = "START SCAN"
@@ -204,6 +226,16 @@ class BugHunter(App):
             if item.get("status") == "Present"
         )
         missing = len(findings) - present
+        risk_level, risk_points = self.calculate_risk(findings)
+
+        risk_color = {
+            "HIGH": "FF6666",
+            "MEDIUM": "FFCC66",
+            "LOW": "55DD88"
+        }.get(risk_level, "FFFFFF")
+        data["risk_level"] = risk_level
+        data["risk_score"] = risk_points
+        data["risk_max_score"] = 10
 
         lines = [
             "[b][color=55DD88]SCAN COMPLETED[/color][/b]",
@@ -215,6 +247,10 @@ class BugHunter(App):
             "",
             "[b][color=55DD88]PRESENT: " + str(present) + "[/color][/b]",
             "[b][color=FF6666]MISSING: " + str(missing) + "[/color][/b]",
+            "",
+            "[b]SECURITY RISK ASSESSMENT[/b]",
+            "[b][color=" + risk_color + "]RISK LEVEL: " + risk_level + "[/color][/b]",
+            "RISK SCORE: " + str(risk_points) + "/10",
             "",
             "[b]SECURITY CHECK DETAILS[/b]",
             "--------------------------"

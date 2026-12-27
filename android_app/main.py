@@ -13,6 +13,7 @@ from kivy.uix.textinput import TextInput
 from kivy.uix.scrollview import ScrollView
 
 from scanner_mobile import scan
+from pdf_report import create_pdf
 
 Window.clearcolor = (0.035, 0.045, 0.04, 1)
 
@@ -94,6 +95,19 @@ class BugHunter(App):
         )
         self.button.bind(on_press=self.start_scan)
         root.add_widget(self.button)
+
+        self.pdf_button = Button(
+            text="EXPORT PDF",
+            size_hint_y=None,
+            height=dp(46),
+            background_normal="",
+            background_color=(0.08, 0.35, 0.20, 1),
+            color=WHITE,
+            bold=True,
+            disabled=True
+        )
+        self.pdf_button.bind(on_press=self.export_pdf)
+        root.add_widget(self.pdf_button)
 
         self.status = Label(
             text="READY TO SCAN",
@@ -188,6 +202,71 @@ class BugHunter(App):
                 ), 0
             )
 
+
+    def export_pdf(self, instance):
+        try:
+            pdf_data = create_pdf(
+                self.last_scan_data,
+                self.last_risk_level,
+                self.last_risk_score
+            )
+
+            from jnius import autoclass
+
+            PythonActivity = autoclass(
+                "org.kivy.android.PythonActivity"
+            )
+            ContentValues = autoclass(
+                "android.content.ContentValues"
+            )
+            MediaStoreDownloads = autoclass(
+                "android.provider.MediaStore$Downloads"
+            )
+            Intent = autoclass("android.content.Intent")
+
+            activity = PythonActivity.mActivity
+            resolver = activity.getContentResolver()
+
+            values = ContentValues()
+            values.put(
+                "DISPLAY_NAME",
+                "YAZAN_Security_Report.pdf"
+            )
+            values.put("MIME_TYPE", "application/pdf")
+            values.put("RELATIVE_PATH", "Download")
+
+            uri = resolver.insert(
+                MediaStoreDownloads.EXTERNAL_CONTENT_URI,
+                values
+            )
+
+            if uri is None:
+                raise Exception("Could not create PDF in Downloads")
+
+            stream = resolver.openOutputStream(uri)
+            stream.write(pdf_data)
+            stream.close()
+
+            share_intent = Intent(Intent.ACTION_SEND)
+            share_intent.setType("application/pdf")
+            share_intent.putExtra(Intent.EXTRA_STREAM, uri)
+            share_intent.addFlags(
+                Intent.FLAG_GRANT_READ_URI_PERMISSION
+            )
+
+            chooser = Intent.createChooser(
+                share_intent,
+                "Share Security Report"
+            )
+            activity.startActivity(chooser)
+
+            self.status.text = "PDF SAVED TO DOWNLOADS"
+            self.status.color = GREEN
+
+        except Exception as error:
+            self.status.text = "PDF EXPORT ERROR: " + str(error)
+            self.status.color = RED
+
     def calculate_risk(self, findings):
         weights = {
             "Content-Security-Policy": 3,
@@ -220,6 +299,7 @@ class BugHunter(App):
             self.result.text = str(data["error"])
             return
 
+        self.last_scan_data = data
         findings = data.get("findings", [])
         present = sum(
             1 for item in findings
@@ -236,6 +316,9 @@ class BugHunter(App):
         data["risk_level"] = risk_level
         data["risk_score"] = risk_points
         data["risk_max_score"] = 10
+        self.last_risk_level = risk_level
+        self.last_risk_score = risk_points
+        self.pdf_button.disabled = False
 
         lines = [
             "[b][color=55DD88]SCAN COMPLETED[/color][/b]",

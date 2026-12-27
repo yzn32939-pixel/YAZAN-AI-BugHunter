@@ -31,6 +31,32 @@ def create_pdf(data, risk_level, risk_score):
             + " - " + str(item.get("header", "Unknown"))
         )
 
+    recommendations = {
+        "content-security-policy": "Define a restrictive CSP and allow only trusted content sources.",
+        "strict-transport-security": "Enable HSTS after confirming the website works fully over HTTPS.",
+        "x-content-type-options": "Set X-Content-Type-Options: nosniff.",
+        "x-frame-options": "Set X-Frame-Options to DENY or SAMEORIGIN, or use CSP frame-ancestors.",
+        "referrer-policy": "Set Referrer-Policy to strict-origin-when-cross-origin or a stricter policy.",
+        "permissions-policy": "Disable browser features that the website does not need.",
+    }
+
+    missing_items = [
+        item for item in findings
+        if str(item.get("status", "")).lower() == "missing"
+    ]
+
+    if missing_items:
+        lines.extend(["", "RECOMMENDED FIXES"])
+        for item in missing_items:
+            header = str(item.get("header", "Unknown"))
+            key = header.lower().strip()
+            advice = recommendations.get(
+                key,
+                "Review this missing security header and configure it appropriately."
+            )
+            lines.append(header + ":")
+            lines.append("- " + advice)
+
     if data.get("csp_report_only"):
         lines.extend([
             "",

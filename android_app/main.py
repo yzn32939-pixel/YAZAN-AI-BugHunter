@@ -228,12 +228,21 @@ class BugHunter(App):
             resolver = activity.getContentResolver()
 
             values = ContentValues()
+            MediaColumns = autoclass(
+                "android.provider.MediaStore$MediaColumns"
+            )
             values.put(
-                "DISPLAY_NAME",
+                MediaColumns.DISPLAY_NAME,
                 "YAZAN_Security_Report.pdf"
             )
-            values.put("MIME_TYPE", "application/pdf")
-            values.put("RELATIVE_PATH", "Download")
+            values.put(
+                MediaColumns.MIME_TYPE,
+                "application/pdf"
+            )
+            values.put(
+                MediaColumns.RELATIVE_PATH,
+                "Download"
+            )
 
             uri = resolver.insert(
                 MediaStoreDownloads.EXTERNAL_CONTENT_URI,

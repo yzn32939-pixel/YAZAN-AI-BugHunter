@@ -211,7 +211,7 @@ class BugHunter(App):
                 self.last_risk_score
             )
 
-            from jnius import autoclass
+            from jnius import autoclass, cast
 
             PythonActivity = autoclass(
                 "org.kivy.android.PythonActivity"
@@ -258,7 +258,14 @@ class BugHunter(App):
 
             share_intent = Intent(Intent.ACTION_SEND)
             share_intent.setType("application/pdf")
-            share_intent.putExtra(Intent.EXTRA_STREAM, uri)
+            parcelable_uri = cast(
+                "android.os.Parcelable",
+                uri
+            )
+            share_intent.putExtra(
+                Intent.EXTRA_STREAM,
+                parcelable_uri
+            )
             share_intent.addFlags(
                 Intent.FLAG_GRANT_READ_URI_PERMISSION
             )

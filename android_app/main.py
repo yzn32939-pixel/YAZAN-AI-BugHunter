@@ -256,28 +256,32 @@ class BugHunter(App):
             stream.write(pdf_data)
             stream.close()
 
-            share_intent = Intent(Intent.ACTION_SEND)
-            share_intent.setType("application/pdf")
-            parcelable_uri = cast(
-                "android.os.Parcelable",
-                uri
-            )
-            share_intent.putExtra(
-                Intent.EXTRA_STREAM,
-                parcelable_uri
-            )
-            share_intent.addFlags(
-                Intent.FLAG_GRANT_READ_URI_PERMISSION
-            )
-
-            chooser = Intent.createChooser(
-                share_intent,
-                "Share Security Report"
-            )
-            activity.startActivity(chooser)
-
-            self.status.text = "PDF SAVED TO DOWNLOADS"
+            # PDF saved successfully. Sharing is optional.
+            self.status.text = "PDF EXPORTED SUCCESSFULLY"
             self.status.color = GREEN
+
+            try:
+                share_intent = Intent(Intent.ACTION_SEND)
+                share_intent.setType("application/pdf")
+                parcelable_uri = cast(
+                    "android.os.Parcelable",
+                    uri
+                )
+                share_intent.putExtra(
+                    Intent.EXTRA_STREAM,
+                    parcelable_uri
+                )
+                share_intent.addFlags(
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+
+                chooser = Intent.createChooser(
+                    share_intent,
+                    "Share Security Report"
+                )
+                activity.startActivity(chooser)
+            except Exception:
+                pass
 
         except Exception as error:
             self.status.text = "PDF EXPORT ERROR: " + str(error)

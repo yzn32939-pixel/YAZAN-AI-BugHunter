@@ -59,6 +59,22 @@ def create_pdf(data, risk_level, risk_score):
         ),
     }
 
+    for item in findings:
+        header = str(item.get("header", "Unknown"))
+        status = str(item.get("status", "Unknown"))
+        quality = str(item.get("quality", "Review"))
+        value = item.get("value", item.get("original_value", ""))
+        details = str(item.get("details", ""))
+
+        lines.extend([
+            "",
+            header,
+            "Status: " + status,
+            "Quality: " + quality,
+            "Original Value: " + str(value or "Not provided"),
+            "Analysis: " + (details or "No additional details.")
+        ])
+
     needs_recommendations = []
 
     for item in findings:

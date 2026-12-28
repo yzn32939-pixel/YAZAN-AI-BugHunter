@@ -14,6 +14,7 @@ from kivy.uix.scrollview import ScrollView
 
 from scanner_mobile import scan
 from pdf_report import create_pdf
+from core.risk_engine import calculate_risk
 
 Window.clearcolor = (0.035, 0.045, 0.04, 1)
 
@@ -287,32 +288,6 @@ class BugHunter(App):
             self.status.text = "PDF EXPORT ERROR: " + str(error)
             self.status.color = RED
 
-    def calculate_risk(self, findings):
-        weights = {
-            "Content-Security-Policy": 3,
-            "Strict-Transport-Security": 2,
-            "X-Frame-Options": 2,
-            "X-Content-Type-Options": 1,
-            "Referrer-Policy": 1,
-            "Permissions-Policy": 1
-        }
-
-        points = 0
-        for item in findings:
-            weight = weights.get(item.get("header"), 0)
-            status = item.get("status")
-            quality = item.get("quality", "Review")
-
-            if status == "Missing":
-                points += weight
-            elif status == "Present" and quality == "Weak":
-                points += (weight + 1) // 2
-
-        if points >= 6:
-            return "HIGH", points
-        elif points >= 3:
-            return "MEDIUM", points
-        return "LOW", points
 
     def show_result(self, data):
         self.button.disabled = False
@@ -331,7 +306,7 @@ class BugHunter(App):
             if item.get("status") == "Present"
         )
         missing = len(findings) - present
-        risk_level, risk_points = self.calculate_risk(findings)
+        risk_level, risk_points = calculate_risk(findings)
 
         risk_color = {
             "HIGH": "FF6666",

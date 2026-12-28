@@ -17,6 +17,7 @@ from pdf_report import create_pdf
 from core.risk_engine import calculate_risk
 from ui.result_formatter import format_scan_results
 from storage.report_store import save_report
+from services.scan_service import execute_scan
 
 Window.clearcolor = (0.035, 0.045, 0.04, 1)
 
@@ -193,18 +194,10 @@ class BugHunter(App):
         thread.start()
 
     def run_scan(self, target):
-        try:
-            data = scan(target)
-            Clock.schedule_once(
-                lambda dt: self.show_result(data), 0
-            )
-        except Exception as error:
-            Clock.schedule_once(
-                lambda dt: self.show_result(
-                    {"error": str(error)}
-                ), 0
-            )
-
+        data = execute_scan(target)
+        Clock.schedule_once(
+            lambda dt: self.show_result(data), 0
+        )
 
     def export_pdf(self, instance):
         try:

@@ -297,11 +297,16 @@ class BugHunter(App):
             "Permissions-Policy": 1
         }
 
-        points = sum(
-            weights.get(item.get("header"), 0)
-            for item in findings
-            if item.get("status") == "Missing"
-        )
+        points = 0
+        for item in findings:
+            weight = weights.get(item.get("header"), 0)
+            status = item.get("status")
+            quality = item.get("quality", "Review")
+
+            if status == "Missing":
+                points += weight
+            elif status == "Present" and quality == "Weak":
+                points += (weight + 1) // 2
 
         if points >= 6:
             return "HIGH", points
@@ -352,7 +357,7 @@ class BugHunter(App):
             "[b][color=FF6666]MISSING: " + str(missing) + "[/color][/b]",
             "",
             "[b]SECURITY RISK ASSESSMENT[/b]",
-            "[b][color=" + risk_color + "]RISK LEVEL: " + risk_level + "[/color][/b]",
+            "[b][color=" + risk_color + "]HEADER CONFIGURATION RISK: " + risk_level + "[/color][/b]",
             "RISK SCORE: " + str(risk_points) + "/10",
             "",
             "[b]SECURITY CHECK DETAILS[/b]",
@@ -367,18 +372,49 @@ class BugHunter(App):
                 "[color=FFCC66]DETECTED - MONITORING ONLY[/color]"
             ])
 
+        quality_counts = {
+            "Valid": 0,
+            "Weak": 0,
+            "Review": 0
+        }
+
+        for item in findings:
+            quality = item.get("quality", "Review")
+            if quality in quality_counts:
+                quality_counts[quality] += 1
+
+        lines.extend([
+            "",
+            "[b]HEADER QUALITY SUMMARY[/b]",
+            "[color=55DD88]VALID: " + str(quality_counts["Valid"]) + "[/color]",
+            "[color=FF6666]WEAK: " + str(quality_counts["Weak"]) + "[/color]",
+            "[color=FFCC66]REVIEW: " + str(quality_counts["Review"]) + "[/color]",
+            "",
+            "[b]HEADER ASSESSMENT DETAILS[/b]"
+        ])
+
         for item in findings:
             name = str(item.get("header", "Unknown"))
             status = item.get("status", "Unknown")
+            quality = item.get("quality", "Review")
+            details = item.get("details", "Manual review recommended.")
 
-            if status == "Present":
-                lines.append(
-                    "[color=55DD88][OK] PRESENT[/color]  " + name
-                )
-            else:
+            if status == "Missing":
                 lines.append(
                     "[color=FF6666][MISSING] NOT PRESENT[/color]  " + name
                 )
+            else:
+                color = {
+                    "Valid": "55DD88",
+                    "Weak": "FF6666",
+                    "Review": "FFCC66"
+                }.get(quality, "FFFFFF")
+
+                lines.append(
+                    "[color=" + color + "][" + quality.upper() + "][/color]  " + name
+                )
+
+            lines.append("  " + str(details))
 
         try:
             report_path = os.path.join(

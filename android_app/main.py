@@ -398,6 +398,7 @@ class BugHunter(App):
             status = item.get("status", "Unknown")
             quality = item.get("quality", "Review")
             details = item.get("details", "Manual review recommended.")
+            value = item.get("value") or "(not present)"
 
             if status == "Missing":
                 lines.append(
@@ -415,6 +416,7 @@ class BugHunter(App):
                 )
 
             lines.append("  " + str(details))
+            lines.append("  ORIGINAL VALUE: " + str(value))
 
         try:
             report_path = os.path.join(

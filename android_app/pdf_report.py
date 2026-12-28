@@ -74,7 +74,8 @@ def create_pdf(data, risk_level, risk_score):
             header,
             "Status: " + status,
             "Quality: " + quality,
-            "Details: " + details
+            "Details: " + details,
+            "Original Value: " + str(item.get("value") or "(not present)")
         ])
 
         if status == "Missing" or quality == "Weak":

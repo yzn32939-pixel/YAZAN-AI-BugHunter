@@ -15,6 +15,7 @@ from kivy.uix.scrollview import ScrollView
 from scanner_mobile import scan
 from pdf_report import create_pdf
 from core.risk_engine import calculate_risk
+from ui.result_formatter import format_scan_results
 
 Window.clearcolor = (0.035, 0.045, 0.04, 1)
 
@@ -301,118 +302,35 @@ class BugHunter(App):
 
         self.last_scan_data = data
         findings = data.get("findings", [])
-        present = sum(
-            1 for item in findings
-            if item.get("status") == "Present"
-        )
-        missing = len(findings) - present
         risk_level, risk_points = calculate_risk(findings)
 
-        risk_color = {
-            "HIGH": "FF6666",
-            "MEDIUM": "FFCC66",
-            "LOW": "55DD88"
-        }.get(risk_level, "FFFFFF")
         data["risk_level"] = risk_level
         data["risk_score"] = risk_points
         data["risk_max_score"] = 10
+
         self.last_risk_level = risk_level
         self.last_risk_score = risk_points
         self.pdf_button.disabled = False
 
-        lines = [
-            "[b][color=55DD88]SCAN COMPLETED[/color][/b]",
-            "",
-            "[b]SCAN INFORMATION[/b]",
-            "TARGET: " + str(data.get("target", "")),
-            "HTTP STATUS: " + str(data.get("status_code", "Unknown")),
-            "TOTAL CHECKS: " + str(len(findings)),
-            "",
-            "[b][color=55DD88]PRESENT: " + str(present) + "[/color][/b]",
-            "[b][color=FF6666]MISSING: " + str(missing) + "[/color][/b]",
-            "",
-            "[b]SECURITY RISK ASSESSMENT[/b]",
-            "[b][color=" + risk_color + "]HEADER CONFIGURATION RISK: " + risk_level + "[/color][/b]",
-            "RISK SCORE: " + str(risk_points) + "/10",
-            "",
-            "[b]SECURITY CHECK DETAILS[/b]",
-            "--------------------------"
-        ]
-
-        report_only = data.get("csp_report_only")
-        if report_only:
-            lines.extend([
-                "",
-                "[b]CSP REPORT-ONLY POLICY[/b]",
-                "[color=FFCC66]DETECTED - MONITORING ONLY[/color]"
-            ])
-
-        quality_counts = {
-            "Valid": 0,
-            "Weak": 0,
-            "Review": 0
-        }
-
-        for item in findings:
-            quality = item.get("quality", "Review")
-            if quality in quality_counts:
-                quality_counts[quality] += 1
-
-        lines.extend([
-            "",
-            "[b]HEADER QUALITY SUMMARY[/b]",
-            "[color=55DD88]VALID: " + str(quality_counts["Valid"]) + "[/color]",
-            "[color=FF6666]WEAK: " + str(quality_counts["Weak"]) + "[/color]",
-            "[color=FFCC66]REVIEW: " + str(quality_counts["Review"]) + "[/color]",
-            "",
-            "[b]HEADER ASSESSMENT DETAILS[/b]"
-        ])
-
-        for item in findings:
-            name = str(item.get("header", "Unknown"))
-            status = item.get("status", "Unknown")
-            quality = item.get("quality", "Review")
-            details = item.get("details", "Manual review recommended.")
-            value = item.get("value") or "(not present)"
-
-            if status == "Missing":
-                lines.append(
-                    "[color=FF6666][MISSING] NOT PRESENT[/color]  " + name
-                )
-            else:
-                color = {
-                    "Valid": "55DD88",
-                    "Weak": "FF6666",
-                    "Review": "FFCC66"
-                }.get(quality, "FFFFFF")
-
-                lines.append(
-                    "[color=" + color + "][" + quality.upper() + "][/color]  " + name
-                )
-
-            lines.append("  " + str(details))
-            lines.append("  ORIGINAL VALUE: " + str(value))
+        report_message = "REPORT SAVED SUCCESSFULLY"
 
         try:
             report_path = os.path.join(
                 self.user_data_dir,
                 "report.json"
             )
-
             with open(report_path, "w", encoding="utf-8") as file:
                 json.dump(data, file, indent=4)
-
-            lines.extend([
-                "",
-                "[color=55DD88]REPORT SAVED SUCCESSFULLY[/color]"
-            ])
-
         except Exception as error:
-            lines.append("REPORT SAVE ERROR: " + str(error))
+            report_message = "REPORT SAVE ERROR: " + str(error)
 
         self.status.text = "SCAN COMPLETED"
         self.status.color = GREEN
-        self.result.text = "\n".join(lines)
-
+        self.result.text = format_scan_results(
+            data,
+            risk_level,
+            risk_points,
+            report_message
+        )
 
 BugHunter().run()

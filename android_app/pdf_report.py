@@ -65,20 +65,17 @@ def create_pdf(data, risk_level, risk_score):
         header = str(item.get("header", "Unknown"))
         status = str(item.get("status", "Unknown"))
         quality = str(item.get("quality", "Review"))
-        details = str(
-            item.get("details", "Manual review recommended.")
-        )
-
-        lines.extend([
-            "",
-            header,
-            "Status: " + status,
-            "Quality: " + quality,
-            "Details: " + details,
-            "Original Value: " + str(item.get("value") or "(not present)")
-        ])
+        details = str(item.get("details", ""))
+        lower_details = details.lower()
 
         if status == "Missing" or quality == "Weak":
+            needs_recommendations.append(item)
+        elif (
+            header.lower().strip() == "content-security-policy"
+            and any(word in lower_details for word in (
+                "wildcard", "object-src", "base-uri"
+            ))
+        ):
             needs_recommendations.append(item)
 
     if needs_recommendations:
@@ -86,12 +83,49 @@ def create_pdf(data, risk_level, risk_score):
 
         for item in needs_recommendations:
             header = str(item.get("header", "Unknown"))
-            advice = recommendations.get(
-                header.lower().strip(),
-                "Review this security header and configure it appropriately."
-            )
+            details = str(item.get("details", ""))
+            lower_details = details.lower()
+
             lines.append(header + ":")
-            lines.append("- " + advice)
+
+            if header.lower().strip() == "content-security-policy":
+                if "unsafe script directive" in lower_details:
+                    lines.append(
+                        "- Replace unsafe-inline/unsafe-eval with "
+                        "nonces or hashes where possible."
+                    )
+
+                if "wildcard" in lower_details:
+                    lines.append(
+                        "- Replace unrestricted wildcard sources "
+                        "with trusted, specific origins."
+                    )
+
+                if "object-src" in lower_details:
+                    lines.append(
+                        "- Configure object-src 'none' if embedded "
+                        "objects are not required."
+                    )
+
+                if "base-uri" in lower_details:
+                    lines.append(
+                        "- Configure base-uri 'self' or 'none' "
+                        "according to application requirements."
+                    )
+
+                if not any(word in lower_details for word in (
+                    "unsafe script", "wildcard", "object-src", "base-uri"
+                )):
+                    lines.append(
+                        "- Review CSP directives and restrict sources "
+                        "to trusted origins."
+                    )
+            else:
+                advice = recommendations.get(
+                    header.lower().strip(),
+                    "Review this security header and configure it appropriately."
+                )
+                lines.append("- " + advice)
 
     if data.get("csp_report_only"):
         lines.extend([

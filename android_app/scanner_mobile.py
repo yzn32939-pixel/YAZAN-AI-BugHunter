@@ -23,11 +23,55 @@ def assess_header(header, value):
     lower = value.lower()
 
     if header == "Content-Security-Policy":
+        directives = {}
+
+        for part in lower.split(";"):
+            tokens = part.strip().split()
+            if tokens:
+                name = tokens[0]
+                if name not in directives:
+                    directives[name] = tokens[1:]
+
+        issues = []
+        weak = False
+
         if "unsafe-inline" in lower or "unsafe-eval" in lower:
-            return "Present", "Weak", "Contains an unsafe script directive; review the policy."
-        if "*" in value:
-            return "Present", "Review", "Wildcard source detected; review allowed sources."
-        return "Present", "Review", "Policy exists, but its security cannot be fully verified automatically."
+            issues.append("Unsafe script directive detected.")
+            weak = True
+
+        source_directives = {
+            "default-src", "script-src", "style-src",
+            "img-src", "connect-src", "font-src",
+            "object-src", "media-src", "frame-src",
+            "child-src", "worker-src", "manifest-src",
+            "prefetch-src"
+        }
+
+        for name in source_directives:
+            if "*" in directives.get(name, []):
+                issues.append("Unrestricted wildcard source in " + name + ".")
+                weak = True
+
+        if "object-src" not in directives:
+            issues.append("object-src directive is missing.")
+        elif directives["object-src"] != ["'none'"]:
+            issues.append("object-src is not restricted to 'none'.")
+
+        if "base-uri" not in directives:
+            issues.append("base-uri directive is missing.")
+        elif "*" in directives["base-uri"]:
+            issues.append("base-uri allows an unrestricted wildcard.")
+            weak = True
+
+        if weak:
+            quality = "Weak"
+        else:
+            quality = "Review"
+
+        if not issues:
+            issues.append("Policy exists; manual security review is recommended.")
+
+        return "Present", quality, " ".join(issues)
 
     if header == "Strict-Transport-Security":
         max_age = None

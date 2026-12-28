@@ -16,6 +16,7 @@ from scanner_mobile import scan
 from pdf_report import create_pdf
 from core.risk_engine import calculate_risk
 from ui.result_formatter import format_scan_results
+from storage.report_store import save_report
 
 Window.clearcolor = (0.035, 0.045, 0.04, 1)
 
@@ -312,17 +313,7 @@ class BugHunter(App):
         self.last_risk_score = risk_points
         self.pdf_button.disabled = False
 
-        report_message = "REPORT SAVED SUCCESSFULLY"
-
-        try:
-            report_path = os.path.join(
-                self.user_data_dir,
-                "report.json"
-            )
-            with open(report_path, "w", encoding="utf-8") as file:
-                json.dump(data, file, indent=4)
-        except Exception as error:
-            report_message = "REPORT SAVE ERROR: " + str(error)
+        report_message = save_report(self.user_data_dir, data)
 
         self.status.text = "SCAN COMPLETED"
         self.status.color = GREEN

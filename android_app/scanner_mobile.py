@@ -15,6 +15,52 @@ HEADERS = [
 ]
 
 
+def assess_permissions_policy(value):
+    known_features = {
+        "accelerometer", "ambient-light-sensor", "autoplay", "battery",
+        "camera", "clipboard-read", "clipboard-write", "display-capture",
+        "encrypted-media", "fullscreen", "gamepad", "geolocation",
+        "gyroscope", "hid", "idle-detection", "keyboard-map", "magnetometer",
+        "microphone", "midi", "payment", "picture-in-picture",
+        "publickey-credentials-get", "screen-wake-lock", "serial",
+        "speaker-selection", "sync-xhr", "usb", "web-share",
+        "window-management", "xr-spatial-tracking"
+    }
+    directives = [item.strip() for item in value.split(',') if item.strip()]
+    if not directives:
+        return "Present", "Weak", "Empty or invalid Permissions-Policy."
+
+    results = []
+    seen_features = set()
+    for directive in directives:
+        if '=' not in directive:
+            return "Present", "Weak", "Malformed Permissions-Policy directive."
+        feature, allowlist = directive.split('=', 1)
+        feature = feature.strip()
+        allowlist = allowlist.strip()
+        if feature in seen_features:
+            return "Present", "Weak", "Duplicate feature directive detected."
+        seen_features.add(feature)
+        if not feature or not allowlist.startswith('(') or not allowlist.endswith(')'):
+            return "Present", "Weak", "Malformed Permissions-Policy directive."
+        if feature not in known_features:
+            return "Present", "Review", "Unknown feature directive: " + feature
+        allowed_items = allowlist[1:-1].strip()
+        if not allowed_items:
+            if allowlist == '()':
+                results.append("disabled")
+                continue
+            return "Present", "Weak", "Malformed empty allowlist."
+        if '*' in allowed_items:
+            return "Present", "Weak", "A feature is allowed for all origins."
+        else:
+            results.append("review")
+
+    if all(item == "disabled" for item in results):
+        return "Present", "Valid", "All listed features are disabled."
+    return "Present", "Review", "Feature allowlists need manual review."
+
+
 def assess_header(header, value):
     if not value:
         return "Missing", "N/A", "Header is not present."
@@ -54,13 +100,17 @@ def assess_header(header, value):
 
         if "object-src" not in directives:
             issues.append("object-src directive is missing.")
+            weak = True
         elif directives["object-src"] != ["'none'"]:
+            weak = True
             issues.append("object-src is not restricted to 'none'.")
 
         if "base-uri" not in directives:
             issues.append("base-uri directive is missing.")
+            weak = True
         elif "*" in directives["base-uri"]:
             issues.append("base-uri allows an unrestricted wildcard.")
+            weak = True
             weak = True
 
         if weak:
@@ -117,7 +167,7 @@ def assess_header(header, value):
         return "Present", "Weak", "Unrecognized or unsupported policy value."
 
     if header == "Permissions-Policy":
-        return "Present", "Review", "Policy exists; individual feature restrictions need review."
+        return assess_permissions_policy(value)
 
     return "Present", "Review", "Manual review recommended."
 
@@ -131,7 +181,12 @@ def scan(url):
             headers={"User-Agent": "YAZAN-AI-BugHunter/1.0"}
         )
 
-        with urlopen(request, timeout=15, context=context) as response:
+        try:
+            response = urlopen(request, timeout=15, context=context)
+        except HTTPError as error:
+            response = error
+
+        with response:
             findings = []
 
             for header in HEADERS:
@@ -148,6 +203,7 @@ def scan(url):
 
             return {
                 "target": url,
+                "final_url": response.geturl(),
                 "status_code": response.status,
                 "scan_date": datetime.now().isoformat(),
                 "findings": findings,

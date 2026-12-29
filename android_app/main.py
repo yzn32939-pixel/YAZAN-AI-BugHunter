@@ -32,6 +32,7 @@ class BugHunter(App):
 
     def build(self):
         self.title = "YAZAN AI BUG HUNTER"
+        self.is_scanning = False
 
         root = BoxLayout(
             orientation="vertical",
@@ -173,6 +174,9 @@ class BugHunter(App):
         return root
 
     def start_scan(self, instance):
+        if self.is_scanning:
+            return
+
         target = self.url.text.strip()
 
         if not target.startswith(("http://", "https://")):
@@ -180,6 +184,7 @@ class BugHunter(App):
             self.status.color = RED
             return
 
+        self.is_scanning = True
         self.button.disabled = True
         self.button.text = "SCANNING..."
         self.status.text = "SCAN IN PROGRESS..."
@@ -285,6 +290,7 @@ class BugHunter(App):
 
 
     def show_result(self, data):
+        self.is_scanning = False
         self.button.disabled = False
         self.button.text = "START SCAN"
 
